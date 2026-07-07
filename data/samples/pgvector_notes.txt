@@ -1,0 +1,38 @@
+PostgreSQL pgvector Quick Reference
+===================================
+
+pgvector adds vector similarity search to PostgreSQL.
+
+Key concepts in this demo:
+
+Extension
+---------
+CREATE EXTENSION vector;
+
+Storage
+-------
+Each document chunk is stored as a row with a fixed-size embedding column:
+  embedding vector(1536)
+
+Index (HNSW)
+------------
+HNSW (Hierarchical Navigable Small World) is an approximate nearest-neighbor index.
+It trades a small amount of recall for much faster queries than brute-force scan.
+
+  CREATE INDEX ... USING hnsw (embedding vector_cosine_ops);
+
+Cosine similarity
+-----------------
+Cosine distance measures angle between vectors. For normalized embeddings,
+cosine similarity is often the best default for semantic search.
+
+Query pattern
+-------------
+1. Embed the user question with the same model used at ingestion time.
+2. ORDER BY embedding <=> query_vector LIMIT k
+3. Pass retrieved chunks to the LLM as context.
+
+Idempotent upsert
+-----------------
+Use a stable content_hash as UNIQUE key so re-ingestion updates embeddings
+without duplicating rows.
